@@ -34,6 +34,13 @@ def thord_version(release):
     return None
 
 
+def thord_latest(releases):
+    """Release de version mas alta. releases/latest puede seguir apuntando a una antigua."""
+    validas = [r for r in releases if not r.get('draft') and not r.get('prerelease')
+               and version_tuple(r.get('tag_name'))]
+    return max(validas, key=lambda r: [int(n) for n in re.findall(r'\d+', r['tag_name'])], default=None)
+
+
 def ss_latest_build(commits):
     for c in commits:
         m = re.search(r'Update for build (sc-alpha-(\d+\.\d+(?:\.\d+)?)_live_\d+)', c.get('commit', {}).get('message', ''))
@@ -99,8 +106,10 @@ def main(argv):
     if fixture:
         fx = json.load(open(argv[argv.index('--fixture') + 1], encoding='utf-8'))
         thord, commits, releases, existing = fx['thord'], fx['commits'], fx['releases'], fx.get('issues', [])
+        if isinstance(thord, list):
+            thord = thord_latest(thord)
     else:
-        thord = api(f'/repos/{THORD}/releases/latest', token)
+        thord = thord_latest(api(f'/repos/{THORD}/releases?per_page=30', token))
         commits = api(f'/repos/{STARSTRINGS}/commits?per_page=10', token)
         releases = api(f'/repos/{repo}/releases?per_page=20', token)
         existing = [] if (dry and not token) else api(f'/repos/{repo}/issues?state=all&labels={LABEL}&per_page=100', token)
