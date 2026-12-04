@@ -4,9 +4,9 @@ Seguimiento de tareas, versiones y pruebas del sistema de auto-actualización de
 
 ## Estado actual
 
-- **Versión del script:** 0.4.0
+- **Versión del script:** 0.4.2
 - **Traducción de origen:** [Thord82/Star_citizen_ES](https://github.com/Thord82/Star_citizen_ES)
-- **Última actualización de este documento:** 2026-10-10
+- **Última actualización de este documento:** 2026-12-04
 
 ## Backlog
 
