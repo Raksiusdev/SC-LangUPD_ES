@@ -26,7 +26,7 @@ set "NET_RETRY_SECS=10"
 
 REM === Auto-actualizacion del propio script (contra releases de este repo,
 REM     no commits de main, para no desplegar cambios sin marcar como listos) ===
-set "SCRIPT_VERSION=0.4.1"
+set "SCRIPT_VERSION=0.4.2"
 set "SELF_OWNER=Raksiusdev"
 set "SELF_REPO=SC-LangUPD_ES"
 
@@ -207,18 +207,17 @@ call :log INFO "Canales de destino:%TARGETS%"
 
 REM === Obtener última release (versión) desde GitHub ===
 call :log INFO "Consultando ultima release en GitHub..."
-for /f "usebackq delims=" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$owner = '%GITHUB_OWNER%'; $repo = '%GITHUB_REPO%'; " ^
-    "$uri = 'https://api.github.com/repos/' + $owner + '/' + $repo + '/releases/latest'; " ^
-    "$headers = @{'User-Agent' = 'StarCitizenES-Updater'; 'Accept' = 'application/vnd.github.v3+json'}; " ^
-    "try { " ^
-    "    $resp = Invoke-RestMethod -Uri $uri -Headers $headers -ErrorAction Stop; " ^
-    "    $tag = $resp.tag_name; " ^
-    "    $tag = $tag -replace '^v\.?', ''; " ^
-    "    $tag " ^
-    "} catch { " ^
-    "    'no-release-yet' " ^
-    "}"`) do set "LAST_RELEASE=%%a"
+REM     No se usa releases/latest: GitHub puede seguir marcando como "latest" una
+REM     release antigua. Se elige la de version mas alta (bloque PS_THORD).
+set "LAST_RELEASE="
+set "THORD_URL="
+set "SC_THORD_OWNER=%GITHUB_OWNER%"
+set "SC_THORD_REPO=%GITHUB_REPO%"
+set "SC_ZIP_NAME=%ZIP_NAME%"
+for /f "usebackq tokens=1,2 delims=|" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0',[Text.Encoding]::UTF8); $i=$s.IndexOf('#PS_'+'THORD'); $j=$s.IndexOf('#PS_'+'BRIDGE'); & ([scriptblock]::Create($s.Substring($i,$j-$i)))"`) do (
+    set "LAST_RELEASE=%%a"
+    set "THORD_URL=%%b"
+)
 
 if not defined LAST_RELEASE (
     call :log ERROR "No se pudo obtener la version de GitHub"
@@ -294,6 +293,7 @@ mkdir "%TEMP_DIR%" >nul 2>&1
 
 REM === Descargar ZIP ===
 set "ZIP_URL=https://github.com/%GITHUB_OWNER%/%GITHUB_REPO%/releases/latest/download/%ZIP_NAME%"
+if defined THORD_URL set "ZIP_URL=%THORD_URL%"
 if defined BRIDGE_URL set "ZIP_URL=%BRIDGE_URL%"
 set "ZIP_FILE=%TEMP_DIR%\%ZIP_NAME%"
 call :log INFO "Descargando %ZIP_NAME%..."
@@ -641,6 +641,30 @@ goto :eof
 REM Seguridad: cmd nunca debe leer el bloque PowerShell de abajo como comandos.
 exit /b 0
 
+#PS_THORD
+# Release de Thord con la version mas alta (sin borradores ni pre-releases).
+# Imprime VERSION|URL del zip, o "no-release-yet".
+# SC_THORD_JSON (solo tests) sustituye a la llamada a la API de GitHub.
+$ErrorActionPreference = 'Stop'
+try {
+    if ($env:SC_THORD_JSON) {
+        $rels = @(Get-Content -Raw -LiteralPath $env:SC_THORD_JSON | ConvertFrom-Json)
+    } else {
+        $h = @{'User-Agent' = 'StarCitizenES-Updater'; 'Accept' = 'application/vnd.github.v3+json'}
+        $rels = @(Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $env:SC_THORD_OWNER + '/' + $env:SC_THORD_REPO + '/releases?per_page=30') -Headers $h)
+    }
+    $rels = @($rels | ForEach-Object { $_ })
+    $best = $null; $bestVer = $null
+    foreach ($r in $rels) {
+        if ($r.draft -or $r.prerelease) { continue }
+        $ver = $null
+        if (-not [version]::TryParse(($r.tag_name -replace '^v\.?', ''), [ref]$ver)) { continue }
+        $a = @($r.assets | Where-Object { $_.name -eq $env:SC_ZIP_NAME })[0]
+        if (-not $a) { continue }
+        if ($null -eq $bestVer -or $ver -gt $bestVer) { $bestVer = $ver; $best = ($r.tag_name -replace '^v\.?', '') + '|' + $a.browser_download_url }
+    }
+    if ($best) { $best } else { 'no-release-yet' }
+} catch { 'no-release-yet' }
 #PS_BRIDGE
 # Busca la pre-release "bridge-*" de este repo cuya BASE (linea "BASE=<tag de Thord>"
 # en la descripcion) sea la ultima release de Thord. Imprime TAG|URL|SHA256 o nada.
