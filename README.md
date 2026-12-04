@@ -226,7 +226,7 @@ graph TD
 
 ### Detección de versiones de la traducción
 
-1. Consulta `https://api.github.com/repos/Thord82/Star_citizen_ES/releases/latest`.
+1. Consulta las releases de Thord82 y toma la de **versión más alta** (no se fía de `releases/latest`, que puede apuntar a una antigua).
 2. Compara con la `RELEASE` guardada en `Star_citizen_ES_state.txt`.
 3. Si es distinta, o falta `global.ini` en algún canal de destino, descarga e instala. Si no, termina.
 
