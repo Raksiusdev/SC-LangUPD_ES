@@ -38,4 +38,23 @@ Assert ((Invoke-Bridge @((New-Rel 'bridge-4.10.2' 'BASE=v.4.10.10.00' $true $fal
 $old = New-Rel 'bridge-4.10.1' 'BASE=v.4.09.00.03'
 Assert ((Invoke-Bridge @($old, $ok) '4.10.10.00') -like 'bridge-4.10.2|*') 'entre varios puentes elige el que corresponde a la base actual'
 
+Write-Host "== Seleccion de la release de Thord"
+$it = $bat.IndexOf('#PS_' + 'THORD')
+$thordFile = Join-Path $t 'thord.ps1'
+[IO.File]::WriteAllText($thordFile, $bat.Substring($it, $i - $it))
+function Invoke-Thord($rels) {
+    $json = Join-Path $t 'thord.json'
+    [IO.File]::WriteAllText($json, (ConvertTo-Json @($rels) -Depth 6))
+    $old = @($env:SC_THORD_JSON, $env:SC_ZIP_NAME)
+    $env:SC_THORD_JSON = $json; $env:SC_ZIP_NAME = 'Star_citizen_ES.zip'
+    try { (& powershell -NoProfile -ExecutionPolicy Bypass -File $thordFile | Out-String).Trim() }
+    finally { $env:SC_THORD_JSON = $old[0]; $env:SC_ZIP_NAME = $old[1] }
+}
+$r2 = New-Rel 'v.4.10.20.00' '' $false
+$r3 = New-Rel 'v.4.10.30.00' '' $false
+Assert ((Invoke-Thord @($r2, $r3)) -eq '4.10.30.00|https://example.test/v.4.10.30.00/Star_citizen_ES.zip') 'elige la version mas alta aunque no venga la primera'
+Assert ((Invoke-Thord @($r2, (New-Rel 'v.4.10.40.00' '' $true), (New-Rel 'v.4.10.50.00' '' $false $true))) -like '4.10.20.00|*') 'ignora pre-releases y borradores'
+Assert ((Invoke-Thord @($r2, (New-Rel 'v.4.10.30.00' '' $false $false $null 'otro.zip'))) -like '4.10.20.00|*') 'ignora releases sin el zip'
+Assert ((Invoke-Thord @()) -eq 'no-release-yet') 'sin releases -> no-release-yet'
+
 Finish-Tests

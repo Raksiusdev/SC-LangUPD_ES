@@ -122,7 +122,7 @@ Write-Host "== Traduccion puente: se usa mientras su BASE sea la ultima release 
 $apiHeaders = @{ 'User-Agent' = 'sc-tests' }
 # En CI las peticiones sin autenticar comparten IP y GitHub las limita: usar el token si existe.
 if ($env:GITHUB_TOKEN) { $apiHeaders['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
-$thordTag = ((Invoke-RestMethod 'https://api.github.com/repos/Thord82/Star_citizen_ES/releases/latest' -Headers $apiHeaders).tag_name) -replace '^v\.?', ''
+$thordTag = @(Invoke-RestMethod 'https://api.github.com/repos/Thord82/Star_citizen_ES/releases?per_page=30' -Headers $apiHeaders | ForEach-Object { $_ } | Where-Object { -not $_.draft -and -not $_.prerelease } | ForEach-Object { $_.tag_name -replace '^v\.?', '' } | Sort-Object { [version]$_ } -Descending)[0]
 $bridgeZip = Join-Path $t 'puente.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zf = [IO.Compression.ZipFile]::Open($bridgeZip, 'Create')

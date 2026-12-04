@@ -43,4 +43,14 @@ Assert ($o -match '\(ya existe\)' -and $o -notmatch 'AVISO') 'no duplica un issu
 $o = Invoke-Vig (New-Fixture '' 'v.4.10.10.00' 'sc-alpha-4.10.3_live_13000000' $null @() 'Actualizado al parche LIVE 4.10.3')
 Assert ($o -eq 'Sin novedades.') 'la version de Thord tambien se lee de la descripcion cuando la release no tiene nombre'
 
+$rels = @(
+    [ordered]@{ tag_name = 'v.4.10.20.00'; name = 'LIVE 4.10.2'; prerelease = $false; draft = $false },
+    [ordered]@{ tag_name = 'v.4.10.30.00'; name = 'LIVE 4.10.3'; prerelease = $false; draft = $false })
+$fx = New-Fixture 'x' 'x' 'sc-alpha-4.10.3_live_13000000' (New-Bridge 'v.4.10.20.00' $b1)
+$j = Get-Content -Raw $fx | ConvertFrom-Json
+$j.thord = $rels
+[IO.File]::WriteAllText($fx, (ConvertTo-Json $j -Depth 8))
+$o = Invoke-Vig $fx
+Assert ($o -match 'Thord publico v\.4\.10\.30\.00' -and $o -notmatch 'Nuevo build') 'usa la release de version mas alta, no la primera de la lista'
+
 Finish-Tests
