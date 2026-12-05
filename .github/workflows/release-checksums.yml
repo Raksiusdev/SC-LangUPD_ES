@@ -23,4 +23,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" SHA256SUMS.txt --clobber
+        # El instalador va adjunto para que el enlace del README
+        # (releases/latest/download/...) lo descargue en vez de mostrarlo como texto.
+        run: gh release upload "$TAG" SHA256SUMS.txt InstalarAutoUpdate.bat --clobber
