@@ -30,7 +30,7 @@ Un pequeño sistema (un instalador, un script y una tarea programada de Windows)
 
 ## 🚀 Instalación
 
-1. **Descarga** [`InstalarAutoUpdate.bat`](https://github.com/Raksiusdev/SC-LangUPD_ES/raw/main/InstalarAutoUpdate.bat).
+1. **Descarga** [`InstalarAutoUpdate.bat`](https://github.com/Raksiusdev/SC-LangUPD_ES/releases/latest/download/InstalarAutoUpdate.bat).
 2. **Clic derecho → "Ejecutar como administrador".**
 3. Sigue las indicaciones. Al terminar pulsa Enter para lanzar la primera actualización.
 
@@ -346,7 +346,7 @@ Para publicar una versión:
 
 1. Mergea a `main` y pon `SCRIPT_VERSION` en `UpdateStarCitizenES.bat` igual al número del tag (`0.4.0` para `v0.4.0`).
 2. Publica la release: `gh release create v0.4.0 --target main --generate-notes`.
-3. La acción [`release-checksums`](.github/workflows/release-checksums.yml) adjunta `SHA256SUMS.txt` automáticamente.
+3. La acción [`release-checksums`](.github/workflows/release-checksums.yml) adjunta `SHA256SUMS.txt` e `InstalarAutoUpdate.bat` automáticamente (el enlace de descarga de este README depende de ese adjunto).
 4. Los equipos con una versión anterior se actualizan solos en su siguiente ejecución.
 
 ### Probar una rama sin publicar nada
